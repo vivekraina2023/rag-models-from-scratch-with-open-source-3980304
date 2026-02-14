@@ -35,30 +35,9 @@ RUN curl -s https://packagecloud.io/install/repositories/github/git-lfs/script.d
 # Create models directory (but don't download yet)
 RUN mkdir -p /models
 
-# Create download script that will run at container startup
-RUN cat > /usr/local/bin/download-model.sh << 'EOF'
-#!/bin/bash
-set -e
+# Copy download script into image (moved out of heredoc to avoid Dockerfile parsing issues)
+COPY download-model.sh /usr/local/bin/download-model.sh
 
-MODEL_DIR="/models/Qwen3-Embedding-0.6B"
-
-if [ ! -d "$MODEL_DIR/.git" ]; then
-    echo "Downloading Qwen3-Embedding-0.6B model..."
-    
-    if [ -z "$HF_USERNAME" ] || [ -z "$HF_TOKEN" ]; then
-        echo "Error: HF_USERNAME and HF_TOKEN environment variables must be set"
-        exit 1
-    fi
-    
-    # Clone the model
-    git clone "https://${HF_USERNAME}:${HF_TOKEN}@huggingface.co/Qwen/Qwen3-Embedding-0.6B" "$MODEL_DIR"
-    echo "Model download completed successfully"
-else
-    echo "Model already exists at $MODEL_DIR, skipping download"
-fi
-EOF
-
-RUN chmod +x /usr/local/bin/download-model.sh
 
 # Ensure scripts are executable by all users
 RUN chmod 755 /usr/local/bin/download-model.sh 
